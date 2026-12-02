@@ -417,3 +417,11 @@ target_link_libraries(lzip
 
 install(TARGETS lzip RUNTIME DESTINATION "." LIBRARY DESTINATION ".")
 install(FILES $<TARGET_RUNTIME_DLLS:lzip> DESTINATION ".")
+
+if (APPLE)
+    # Lua's default cpath looks for "<name>.so", so don't use lib<name>.dylib.
+    set_target_properties(lcurl lua-utf8 luasocket lzip PROPERTIES
+        PREFIX ""
+        SUFFIX ".so"
+    )
+endif ()
