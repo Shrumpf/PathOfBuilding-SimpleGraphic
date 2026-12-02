@@ -91,6 +91,25 @@ else()
             "TARGET_AR=${VCPKG_DETECTED_CMAKE_AR} rcus"
             "TARGET_STRIP=${VCPKG_DETECTED_CMAKE_STRIP}${strip_options}"
     )
+
+    # The install step creates a circular symlink bin/luajit -> luajit because
+    # INSTALL_TNAME and INSTALL_TSYMNAME are both "luajit". Replace the broken
+    # symlink with the real binary from the build tree.
+    foreach(BUILDTYPE "release" "debug")
+        if(BUILDTYPE STREQUAL "release")
+            set(BUILD_SUBDIR "${TARGET_TRIPLET}-rel")
+            set(DEST_DIR "${CURRENT_PACKAGES_DIR}/bin")
+        else()
+            set(BUILD_SUBDIR "${TARGET_TRIPLET}-dbg")
+            set(DEST_DIR "${CURRENT_PACKAGES_DIR}/debug/bin")
+        endif()
+        set(REAL_BIN "${CURRENT_BUILDTREES_DIR}/${BUILD_SUBDIR}/src/luajit")
+        set(DEST_BIN "${DEST_DIR}/luajit")
+        if(EXISTS "${REAL_BIN}")
+            file(REMOVE "${DEST_BIN}")
+            file(COPY "${REAL_BIN}" DESTINATION "${DEST_DIR}")
+        endif()
+    endforeach()
 endif()
 
 file(REMOVE_RECURSE
