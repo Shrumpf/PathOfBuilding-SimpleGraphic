@@ -473,4 +473,13 @@ if (APPLE)
     set_target_properties(SimpleGraphic lcurl lua-utf8 luasocket lzip PROPERTIES
         INSTALL_RPATH "@loader_path"
     )
+
+    # macOS launcher (counterpart of the Windows frontend executable)
+    add_executable(pob macos/main.cpp)
+    target_link_libraries(pob PRIVATE SimpleGraphic)
+    set_target_properties(pob PROPERTIES
+        BUILD_WITH_INSTALL_RPATH TRUE
+        INSTALL_RPATH "@executable_path"
+    )
+    install(TARGETS pob RUNTIME DESTINATION ".")
 endif ()
