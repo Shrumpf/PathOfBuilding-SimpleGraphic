@@ -324,6 +324,27 @@ if (APPLE)
             "$<IF:$<CONFIG:Debug>,${LuaJIT_DYLIB_DEBUG},${LuaJIT_DYLIB_RELEASE}>")
     endif ()
     install(FILES "${LuaJIT_DYLIB_INSTALL}" DESTINATION ".")
+
+    # ANGLE is shared here (the Windows equivalents are libEGL.dll and
+    # libGLESv2.dll, installed via $<TARGET_RUNTIME_DLLS:>, which is empty on
+    # macOS). Install the real files next to the host; their install names
+    # are @rpath/...
+    install(FILES
+        $<TARGET_FILE:unofficial::angle::libEGL>
+        $<TARGET_FILE:unofficial::angle::libGLESv2>
+        DESTINATION ".")
+    # GLFW dlopens "libEGL.dylib" and "libGLESv2.dylib", which dyld finds via
+    # the host's rpath. vcpkg's ANGLE names them liblib*_angle, so add the
+    # expected names as relative symlinks (mirroring libEGL.dll/libGLESv2.dll
+    # on Windows).
+    install(CODE "
+        execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
+            $<TARGET_FILE_NAME:unofficial::angle::libEGL>
+            \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/libEGL.dylib\")
+        execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
+            $<TARGET_FILE_NAME:unofficial::angle::libGLESv2>
+            \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/libGLESv2.dylib\")
+    ")
 endif ()
 
 
