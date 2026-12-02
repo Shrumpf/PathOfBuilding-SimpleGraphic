@@ -1,4 +1,6 @@
 cmake_minimum_required(VERSION 3.15)
+# Must be set before project() to take effect. Ignored on non-Apple platforms.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS deployment version")
 project(SimpleGraphic C CXX)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 23)
@@ -13,6 +15,10 @@ if (MSVC)
 endif ()
 
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+
+if (APPLE)
+    list(APPEND VCPKG_OVERLAY_TRIPLETS "${PROJECT_SOURCE_DIR}/triplets")
+endif ()
 
 include(${PROJECT_SOURCE_DIR}/vcpkg/scripts/buildsystems/vcpkg.cmake)
 
