@@ -303,6 +303,29 @@ if (WIN32)
     )
 endif ()
 
+if (APPLE)
+    # LuaJIT is a shared library here (like lua51.dll on Windows). Install the
+    # real versioned file, because that is the install name (@rpath/...) the
+    # host and the Lua modules reference.
+    get_filename_component(LuaJIT_DYLIB_RELEASE
+        "${LuaJIT_LIBRARY_RELEASE}" REALPATH)
+    if (NOT EXISTS "${LuaJIT_DYLIB_RELEASE}")
+        message(FATAL_ERROR "LuaJIT release library not found: ${LuaJIT_DYLIB_RELEASE}")
+    endif ()
+    set(LuaJIT_DYLIB_INSTALL "${LuaJIT_DYLIB_RELEASE}")
+    if (LuaJIT_LIBRARY_DEBUG)
+        get_filename_component(LuaJIT_DYLIB_DEBUG
+            "${LuaJIT_LIBRARY_DEBUG}" REALPATH)
+    endif ()
+    if (EXISTS "${LuaJIT_DYLIB_DEBUG}")
+        # Debug picks the debug library; every other configuration, including
+        # an empty CMAKE_BUILD_TYPE, gets the release one.
+        set(LuaJIT_DYLIB_INSTALL
+            "$<IF:$<CONFIG:Debug>,${LuaJIT_DYLIB_DEBUG},${LuaJIT_DYLIB_RELEASE}>")
+    endif ()
+    install(FILES "${LuaJIT_DYLIB_INSTALL}" DESTINATION ".")
+endif ()
+
 
 # lcurl module
 
@@ -423,5 +446,10 @@ if (APPLE)
     set_target_properties(lcurl lua-utf8 luasocket lzip PROPERTIES
         PREFIX ""
         SUFFIX ".so"
+    )
+
+    # Find the sibling LuaJIT (and ANGLE) dylibs in the install directory.
+    set_target_properties(SimpleGraphic lcurl lua-utf8 luasocket lzip PROPERTIES
+        INSTALL_RPATH "@loader_path"
     )
 endif ()
