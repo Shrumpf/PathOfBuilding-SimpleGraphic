@@ -243,6 +243,13 @@ if (APPLE)
     )
 endif ()
 
+# Static triplets (e.g. arm64-osx) only provide the static zstd target
+if (TARGET zstd::libzstd_shared)
+    set(SG_ZSTD_TARGET zstd::libzstd_shared)
+else ()
+    set(SG_ZSTD_TARGET zstd::libzstd_static)
+endif ()
+
 target_link_libraries(SimpleGraphic
     PRIVATE
     unofficial::angle::libEGL
@@ -260,7 +267,7 @@ target_link_libraries(SimpleGraphic
     Threads::Threads
     WebP::webpdecoder
     ZLIB::ZLIB
-    zstd::libzstd_shared
+    ${SG_ZSTD_TARGET}
 )
 
 install(FILES $<TARGET_RUNTIME_DLLS:SimpleGraphic> DESTINATION ".")
@@ -321,10 +328,21 @@ install(FILES $<TARGET_RUNTIME_DLLS:lcurl> DESTINATION ".")
 
 add_library(lua-utf8 SHARED libs/luautf8/lutf8lib.c)
 
-target_compile_definitions(lua-utf8
-    PRIVATE
-    LUA_BUILD_AS_DLL
-)
+if (WIN32)
+    target_compile_definitions(lua-utf8
+        PRIVATE
+        LUA_BUILD_AS_DLL
+    )
+else ()
+    # lutf8lib.c uses INT_MAX without including <limits.h>; force-include it
+    # instead of patching the submodule; drop once
+    # https://github.com/starwing/luautf8/pull/62 is merged and the submodule
+    # is bumped.
+    target_compile_options(lua-utf8
+        PRIVATE
+        "SHELL:-include limits.h"
+    )
+endif ()
 
 target_include_directories(lua-utf8
     PRIVATE
@@ -353,8 +371,13 @@ add_library(luasocket SHARED
    "libs/luasocket/src/tcp.c"
    "libs/luasocket/src/timeout.c"
    "libs/luasocket/src/udp.c"
-   "libs/luasocket/src/wsocket.c"
 )
+
+if (WIN32)
+    target_sources(luasocket PRIVATE "libs/luasocket/src/wsocket.c")
+else ()
+    target_sources(luasocket PRIVATE "libs/luasocket/src/usocket.c")
+endif ()
 
 target_include_directories(luasocket
     PRIVATE
@@ -364,9 +387,15 @@ target_include_directories(luasocket
 target_link_libraries(luasocket
     PRIVATE
     LuaJIT::LuaJIT
-    wsock32
-    ws2_32
 )
+
+if (WIN32)
+    target_link_libraries(luasocket
+        PRIVATE
+        wsock32
+        ws2_32
+    )
+endif ()
 
 set_target_properties( luasocket PROPERTIES OUTPUT_NAME "socket" ) 
 install(TARGETS luasocket RUNTIME DESTINATION ".")
