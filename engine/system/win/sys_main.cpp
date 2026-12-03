@@ -672,6 +672,17 @@ sys_main_c::sys_main_c()
 	// Set the local system information
 	basePath = FindBasePath();
 	std::tie(userPath, userPathReason) = FindUserPath();
+#if __APPLE__ && __MACH__
+	// Keep SimpleGraphic's own files out of the (possibly signed) install dir.
+	if (userPath) {
+		auto dir = *userPath / "SimpleGraphic";
+		std::error_code ec;
+		std::filesystem::create_directories(dir, ec);
+		if (!ec) {
+			configDir = std::move(dir);
+		}
+	}
+#endif
 }
 
 bool sys_main_c::Run(int argc, char** argv)

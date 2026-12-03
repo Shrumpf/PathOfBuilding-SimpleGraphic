@@ -907,6 +907,13 @@ void r_renderer_c::Init(r_featureFlag_e features)
 
 	imguiCtx = ImGui::CreateContext();
 	ImGui::SetCurrentContext(imguiCtx);
+#ifdef __APPLE__
+	// Default imgui.ini is resolved against the working directory; keep it with
+	// SimpleGraphic's other config files. Static so the string outlives ImGui.
+	static std::string s_imguiIniPath;
+	s_imguiIniPath = (sys->configDir / "imgui.ini").string();
+	ImGui::GetIO().IniFilename = s_imguiIniPath.c_str();
+#endif
 
 	ImGui_ImplGlfw_InitForOpenGL((GLFWwindow*)sys->video->GetWindowHandle(), true);
 	ImGui_ImplOpenGL3_Init("#version 100");

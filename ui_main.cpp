@@ -240,8 +240,8 @@ void ui_main_c::Init(int argc, char** argv)
 	}
 
 	// Load config files
-	core->config->LoadConfig("SimpleGraphic/SimpleGraphic.cfg");
-	core->config->LoadConfig("SimpleGraphic/SimpleGraphicAuto.cfg");
+	core->config->LoadConfig(sys->configDir / "SimpleGraphic.cfg");
+	core->config->LoadConfig(sys->configDir / "SimpleGraphicAuto.cfg");
 	if (core->config->LoadConfig(scriptCfg)) {
 		scriptCfg.clear();
 	}
@@ -488,7 +488,7 @@ void ui_main_c::Shutdown()
 	if (!scriptCfg.empty()) {
 		core->config->SaveConfig(scriptCfg);
 	} else {
-		core->config->SaveConfig("SimpleGraphic/SimpleGraphic.cfg");
+		core->config->SaveConfig(sys->configDir / "SimpleGraphic.cfg");
 	}
 
 	for (int a = 0; a < scriptArgc; a++) {

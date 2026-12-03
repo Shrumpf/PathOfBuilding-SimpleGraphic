@@ -70,6 +70,9 @@ public:
 	std::filesystem::path basePath;
 	std::optional<std::filesystem::path> userPath;
 	std::optional<std::string> userPathReason;
+	// Directory for SimpleGraphic's own cfg/ini files. Relative to the working
+	// directory (basePath) everywhere except macOS, which uses the user path.
+	std::filesystem::path configDir{"SimpleGraphic"};
 
 	virtual int		GetTime() = 0;
 	virtual void	Sleep(int msec) = 0;
