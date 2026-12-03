@@ -1482,8 +1482,10 @@ static int l_GetCursorPos(lua_State* L)
 {
 	ui_main_c* ui = GetUIPtr(L);
 	const float dpiScale = ui->renderer->VirtualScreenScaleFactor();
-	lua_pushinteger(L, (lua_Integer)std::lround(ui->renderer->VirtualMap(ui->cursorX) / dpiScale));
-	lua_pushinteger(L, (lua_Integer)std::lround(ui->renderer->VirtualMap(ui->cursorY) / dpiScale));
+	int curX = ui->cursorX, curY = ui->cursorY;
+	ui->renderer->WindowToProper(curX, curY);
+	lua_pushinteger(L, (lua_Integer)std::lround(ui->renderer->VirtualMap(curX) / dpiScale));
+	lua_pushinteger(L, (lua_Integer)std::lround(ui->renderer->VirtualMap(curY) / dpiScale));
 	return 2;
 }
 
@@ -1499,6 +1501,7 @@ static int l_SetCursorPos(lua_State* L)
 	const int scaledY = (int)std::lround(lua_tonumber(L, 2) * dpiScale);
 	int x = ui->renderer->VirtualUnmap(scaledX);
 	int y = ui->renderer->VirtualUnmap(scaledY);
+	ui->renderer->ProperToWindow(x, y);
 	ui->sys->video->SetRelativeCursor(x, y);
 	return 0;
 }

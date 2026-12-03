@@ -1685,6 +1685,25 @@ int r_renderer_c::VirtualUnmap(int mappedValue) {
 	return static_cast<int>(mappedValue * sys->video->vid.dpiScale);
 }
 
+// Cursor positions are reported in window units, but a DPI-aware API works in
+// framebuffer pixels. These convert between the two; they are the identity
+// when not DPI-aware, and on Windows where the window and framebuffer sizes match.
+void r_renderer_c::WindowToProper(int& x, int& y) {
+	auto const& vid = sys->video->vid;
+	if (apiDpiAware && vid.size[0] > 0 && vid.size[1] > 0) {
+		x = static_cast<int>(std::floor((double)x * vid.fbSize[0] / vid.size[0]));
+		y = static_cast<int>(std::floor((double)y * vid.fbSize[1] / vid.size[1]));
+	}
+}
+
+void r_renderer_c::ProperToWindow(int& x, int& y) {
+	auto const& vid = sys->video->vid;
+	if (apiDpiAware && vid.fbSize[0] > 0 && vid.fbSize[1] > 0) {
+		x = static_cast<int>(std::lround((double)x * vid.size[0] / vid.fbSize[0]));
+		y = static_cast<int>(std::lround((double)y * vid.size[1] / vid.fbSize[1]));
+	}
+}
+
 // =====
 // Debug
 // =====

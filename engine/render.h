@@ -104,6 +104,8 @@ public:
 	virtual int		DpiScaleOverridePercent() const = 0;
 	virtual int		VirtualMap(int properValue) = 0;
 	virtual int		VirtualUnmap(int mappedValue) = 0;
+	virtual void	WindowToProper(int& x, int& y) = 0;
+	virtual void	ProperToWindow(int& x, int& y) = 0;
 	
 	virtual void	ToggleDebugImGui() = 0;
 };
