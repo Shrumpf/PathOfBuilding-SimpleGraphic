@@ -1,0 +1,83 @@
+name: Build macOS
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+jobs:
+  build_macos:
+    runs-on: macos-14
+    permissions:
+      contents: write
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-cache,readwrite'
+      INST_DIR: ${{ github.workspace }}/build/macos-arm64/install
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: "recursive"
+
+      - name: Append short commit sha to CFG_VERSION_NUM in config.h
+        run: |
+          short=$(git rev-parse --short HEAD)
+          sed -E -i '' "s/(#define[[:space:]]+CFG_VERSION_NUM[[:space:]]+\"[^\"]*)\"/\1-${short}\"/" config.h
+          grep CFG_VERSION_NUM config.h
+
+      - name: Prepare cache directory
+        run: mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+
+      - name: Get vcpkg submodule commit
+        id: vcpkg_rev
+        run: echo "rev=$(git rev-parse HEAD:vcpkg)" >> "$GITHUB_OUTPUT"
+
+      - name: Get compiler version
+        id: cc_ver
+        run: echo "ver=$(clang --version | head -n1 | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache vcpkg dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ steps.cc_ver.outputs.ver }}-${{ steps.vcpkg_rev.outputs.rev }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/**', 'vcpkg-ports/**') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ steps.cc_ver.outputs.ver }}-${{ steps.vcpkg_rev.outputs.rev }}-
+            vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ steps.cc_ver.outputs.ver }}-
+
+      - name: Bootstrap vcpkg
+        run: ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
+
+      - name: Configure
+        run: cmake --preset macos-arm64
+
+      - name: Build
+        run: cmake --build --preset macos-arm64
+
+      - name: Install
+        run: cmake --install build/macos-arm64 --prefix "$INST_DIR"
+
+      - name: Verify code signatures
+        run: |
+          cd "$INST_DIR"
+          for f in pob *.dylib *.so; do codesign --verify -v "$f"; done
+
+      - name: Package
+        run: |
+          cd "$INST_DIR"
+          COPYFILE_DISABLE=1 tar -cvf SimpleGraphic-arm64-osx.tar *.dylib *.so pob
+
+      - name: Archive macOS build
+        uses: actions/upload-artifact@v7
+        with:
+          name: SimpleGraphic-arm64-osx
+          path: ${{ env.INST_DIR }}/SimpleGraphic-arm64-osx.tar
+
+      - name: Upload to release
+        if: ${{ github.event_name == 'release' }}
+        run: |
+          cd "$INST_DIR"
+          gh release upload ${{ github.event.release.tag_name }} SimpleGraphic-arm64-osx.tar --clobber
