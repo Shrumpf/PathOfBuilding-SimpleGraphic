@@ -625,6 +625,17 @@ std::tuple<std::optional<std::filesystem::path>, std::optional<std::string>> Fin
 	CoTaskMemFree(osPath);
 	std::filesystem::path path(pathStr);
 	return { weakly_canonical(path), {} };
+#elif __APPLE__ && __MACH__
+	// macOS convention: per-user data lives in ~/Library/Application Support.
+	// The caller appends any application subdirectory.
+	if (char const* home_path = getenv("HOME"); home_path && *home_path) {
+		return { std::filesystem::path(home_path) / "Library/Application Support", {} };
+	}
+	struct passwd* pw = getpwuid(getuid());
+	if (!pw || !pw->pw_dir || !*pw->pw_dir) {
+		return { {}, "Could not determine home directory" };
+	}
+	return { std::filesystem::path(pw->pw_dir) / "Library/Application Support", {} };
 #else
 	if (char const* data_home_path = getenv("XDG_DATA_HOME")) {
 		return { data_home_path, {} };
