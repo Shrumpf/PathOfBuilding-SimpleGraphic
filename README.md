@@ -37,6 +37,36 @@ A short guide on building and debugging the DLL is available in
 The `INSTALL` target will deploy the DLL, its dependencies and the VC++
 runtime to the installation directory.
 
+## Building on macOS
+
+Apple Silicon (arm64) with macOS 12 or later is supported.
+You need the Xcode command line tools (`xcode-select --install`) and
+CMake 3.21 or later (required for --preset).
+
+```
+git submodule update --init --recursive
+./vcpkg/bootstrap-vcpkg.sh -disableMetrics
+cmake --preset macos-arm64
+cmake --build --preset macos-arm64 --parallel
+cmake --install build/macos-arm64 --prefix build/macos-arm64/install
+```
+
+The install directory contains `pob` (a launcher), `libSimpleGraphic.dylib`,
+LuaJIT and ANGLE shared libraries, and the Lua modules (`lcurl.so`,
+`lzip.so`, `lua-utf8.so`, `socket.so`).
+
+PoB's fonts are not installed. Copy `runtime/SimpleGraphic/Fonts` from the
+Path of Building repository to `<install>/SimpleGraphic/Fonts/`, then run:
+
+```
+<install>/pob <path to PathOfBuilding>/src
+```
+
+SimpleGraphic stores its configuration in
+`~/Library/Application Support/SimpleGraphic/`.
+Path of Building stores user data in
+`~/Library/Application Support/Path of Building/` (unless run in dev mode).
+
 ## Debugging
 
 Since SimpleGraphic.dll is dynamically loaded by `PathOfBuilding.exe`,
